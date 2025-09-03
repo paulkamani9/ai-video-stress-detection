@@ -17,7 +17,7 @@ interface DataPoint {
   name?: string;
   timestamp: number;
   value: number;
-  [key: string]: unknown;
+  [key: string]: string | number | undefined;
 }
 
 interface StressLineChartProps {

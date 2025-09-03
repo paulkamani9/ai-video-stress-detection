@@ -8,7 +8,8 @@ interface StressGaugeProps {
 }
 
 export function StressGauge({ value, label }: StressGaugeProps) {
-  const [rotation, setRotation] = useState(0);
+  const [rotation, setRotation] = useState(-90); // Start at leftmost position
+  const [displayValue, setDisplayValue] = useState(0);
 
   // Calculate stress zone
   const getStressZone = (value: number) => {
@@ -24,10 +25,35 @@ export function StressGauge({ value, label }: StressGaugeProps) {
     return "var(--color-danger)";
   };
 
-  // Calculate needle rotation (from -90° to 90° based on 0-100 value)
+  // Calculate needle rotation with better easing and value animation
   useEffect(() => {
-    const newRotation = -90 + (value / 100) * 180;
+    const clampedValue = Math.max(0, Math.min(100, value));
+    const newRotation = -90 + (clampedValue / 100) * 180; // -90° to +90° (180° total)
+
+    // Animate the rotation
     setRotation(newRotation);
+
+    // Animate the display value separately for smooth counting
+    const startValue = displayValue;
+    const difference = clampedValue - startValue;
+    const duration = 300;
+    const startTime = Date.now();
+
+    const animateValue = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // Ease-out cubic
+
+      setDisplayValue(startValue + difference * eased);
+
+      if (progress < 1) {
+        requestAnimationFrame(animateValue);
+      } else {
+        setDisplayValue(clampedValue);
+      }
+    };
+
+    requestAnimationFrame(animateValue);
   }, [value]);
 
   const zone = getStressZone(value);
@@ -44,90 +70,171 @@ export function StressGauge({ value, label }: StressGaugeProps) {
       <div className="relative aspect-[2/1] w-full">
         {/* Gauge background */}
         <svg viewBox="0 0 200 100" className="w-full">
-          {/* Background arc */}
+          {/* Background arc - full semicircle */}
           <path
             d="M20 90 A 80 80 0 0 1 180 90"
             fill="none"
             stroke="var(--color-border)"
-            strokeWidth="12"
+            strokeWidth="8"
             strokeLinecap="round"
+            opacity="0.3"
           />
 
-          {/* Low zone (green) */}
+          {/* Low zone (green) - 0 to 40% of 180 degrees = 72 degrees */}
           <path
-            d="M20 90 A 80 80 0 0 1 92 50"
+            d="M20 90 A 80 80 0 0 1 114.4 33.6"
             fill="none"
             stroke="var(--color-success)"
-            strokeWidth="12"
+            strokeWidth="8"
             strokeLinecap="round"
           />
 
-          {/* Medium zone (amber) */}
+          {/* Medium zone (amber) - 40% to 70% of 180 degrees = 54 degrees */}
           <path
-            d="M92 50 A 80 80 0 0 1 140 67"
+            d="M114.4 33.6 A 80 80 0 0 1 156.4 56.8"
             fill="none"
             stroke="var(--color-warning)"
-            strokeWidth="12"
+            strokeWidth="8"
             strokeLinecap="round"
           />
 
-          {/* High zone (red) */}
+          {/* High zone (red) - 70% to 100% of 180 degrees = 54 degrees */}
           <path
-            d="M140 67 A 80 80 0 0 1 180 90"
+            d="M156.4 56.8 A 80 80 0 0 1 180 90"
             fill="none"
             stroke="var(--color-danger)"
-            strokeWidth="12"
+            strokeWidth="8"
             strokeLinecap="round"
           />
 
           {/* Gauge center point */}
-          <circle cx="100" cy="90" r="5" fill="var(--color-surface-2)" />
+          <circle
+            cx="100"
+            cy="90"
+            r="6"
+            fill="var(--color-surface)"
+            stroke="var(--color-border)"
+            strokeWidth="2"
+          />
 
           {/* Gauge needle */}
           <line
             x1="100"
             y1="90"
             x2="100"
-            y2="30"
+            y2="25"
             stroke={color}
-            strokeWidth="3"
+            strokeWidth="4"
             strokeLinecap="round"
             style={{
               transform: `rotate(${rotation}deg)`,
               transformOrigin: "100px 90px",
-              transition: "transform 200ms ease-out",
+              transition: "transform 300ms cubic-bezier(0.4, 0, 0.2, 1)",
             }}
           />
 
+          {/* Needle center dot */}
+          <circle cx="100" cy="90" r="3" fill={color} />
+
           {/* Gauge value markers */}
-          <text x="20" y="110" fontSize="10" fill="var(--color-muted)">
+          <text
+            x="20"
+            y="105"
+            fontSize="10"
+            fill="var(--color-muted)"
+            textAnchor="start"
+            fontWeight="500"
+          >
             0
           </text>
-          <text x="95" y="40" fontSize="10" fill="var(--color-muted)">
+          <text
+            x="100"
+            y="20"
+            fontSize="10"
+            fill="var(--color-muted)"
+            textAnchor="middle"
+            fontWeight="500"
+          >
             50
           </text>
-          <text x="180" y="110" fontSize="10" fill="var(--color-muted)">
+          <text
+            x="180"
+            y="105"
+            fontSize="10"
+            fill="var(--color-muted)"
+            textAnchor="end"
+            fontWeight="500"
+          >
             100
           </text>
+
+          {/* Zone boundary markers */}
+          <text
+            x="114"
+            y="22"
+            fontSize="8"
+            fill="var(--color-success)"
+            textAnchor="middle"
+            fontWeight="600"
+          >
+            40
+          </text>
+          <text
+            x="156"
+            y="45"
+            fontSize="8"
+            fill="var(--color-warning)"
+            textAnchor="middle"
+            fontWeight="600"
+          >
+            70
+          </text>
+
+          {/* Tick marks for better readability */}
+          <g stroke="var(--color-muted)" strokeWidth="1" opacity="0.5">
+            {/* 0% tick */}
+            <line x1="20" y1="90" x2="25" y2="87" />
+            {/* 25% tick */}
+            <line x1="56.5" y1="44" x2="60" y2="47" />
+            {/* 50% tick */}
+            <line x1="100" y1="10" x2="100" y2="15" />
+            {/* 75% tick */}
+            <line x1="143.5" y1="44" x2="140" y2="47" />
+            {/* 100% tick */}
+            <line x1="180" y1="90" x2="175" y2="87" />
+          </g>
         </svg>
       </div>
 
       {/* Value and zone display */}
-      <div className="flex justify-between mt-2 px-2">
-        <div>
-          <span className="font-semibold text-lg">{Math.round(value)}</span>
-          <span className="text-xs text-[var(--color-muted)] ml-1">/100</span>
+      <div className="flex justify-between items-center mt-3 px-2">
+        <div className="text-left">
+          <div className="flex items-baseline gap-1">
+            <span className="font-bold text-2xl">
+              {Math.round(displayValue)}
+            </span>
+            <span className="text-sm text-[var(--color-muted)] font-medium">
+              /100
+            </span>
+          </div>
+          <span className="text-xs text-[var(--color-muted)]">
+            Stress Index
+          </span>
         </div>
-        <div>
+        <div className="text-right">
           <span
-            className="px-2 py-1 rounded-full text-xs font-medium"
+            className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border"
             style={{
-              backgroundColor: color,
-              color: value >= 70 ? "white" : "var(--color-text)",
+              backgroundColor: value >= 70 ? color : "transparent",
+              borderColor: color,
+              color: value >= 70 ? "white" : color,
             }}
           >
             {zone}
           </span>
+          <div className="text-xs text-[var(--color-muted)] mt-1">
+            {value < 40 ? "Relaxed" : value < 70 ? "Moderate" : "Elevated"}
+          </div>
         </div>
       </div>
     </div>

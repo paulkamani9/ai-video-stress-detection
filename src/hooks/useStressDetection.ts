@@ -18,6 +18,8 @@ interface DetectionResult {
   dominantEmotion: string;
   confidence: number;
   fps: number;
+  isProcessing: boolean;
+  error: string | null;
   rollingMetrics: {
     mean: number;
     std: number;
@@ -55,6 +57,8 @@ export function useStressDetection({
     dominantEmotion: "unknown",
     confidence: 0,
     fps: 0,
+    isProcessing: false,
+    error: null,
     rollingMetrics: {
       mean: 0,
       std: 0,
@@ -109,12 +113,20 @@ export function useStressDetection({
           dominantEmotion: faceMetrics.dominantEmotion,
           confidence: faceMetrics.confidence,
           fps: fpsRef.current.value,
+          isProcessing: true,
+          error: null,
           rollingMetrics,
           detections,
         });
       }
     } catch (error) {
       console.error("Error in face detection loop:", error);
+      setResult((prev) => ({
+        ...prev,
+        error:
+          error instanceof Error ? error.message : "Unknown detection error",
+        isProcessing: false,
+      }));
     }
 
     if (isRunningRef.current) {

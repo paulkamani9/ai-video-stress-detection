@@ -13,25 +13,43 @@ export async function loadFaceApiModels(): Promise<{
 
   for (const baseUrl of urls) {
     try {
-      // face-api expects the full path for each model file, but loadFromUri is
-      // called with the base URL where manifests and weights live.
       console.log(`Trying to load face-api models from ${baseUrl}`);
+
+      // Test if we can reach the manifest files first
+      try {
+        const testResponse = await fetch(
+          `${baseUrl}/tiny_face_detector_model-weights_manifest.json`
+        );
+        if (!testResponse.ok) {
+          throw new Error(`Cannot access manifest at ${baseUrl}`);
+        }
+        console.log(`Manifest accessible at ${baseUrl}`);
+      } catch (manifestError) {
+        console.warn(`Manifest test failed for ${baseUrl}:`, manifestError);
+        continue;
+      }
 
       // Use canonical load calls
       await faceapi.nets.tinyFaceDetector.loadFromUri(baseUrl);
-      await faceapi.nets.faceLandmark68Net.loadFromUri(baseUrl);
-      await faceapi.nets.faceExpressionNet.loadFromUri(baseUrl);
+      console.log(`✓ Loaded TinyFaceDetector from ${baseUrl}`);
 
-      console.log(`Loaded face-api models from ${baseUrl}`);
+      await faceapi.nets.faceLandmark68Net.loadFromUri(baseUrl);
+      console.log(`✓ Loaded FaceLandmark68Net from ${baseUrl}`);
+
+      await faceapi.nets.faceExpressionNet.loadFromUri(baseUrl);
+      console.log(`✓ Loaded FaceExpressionNet from ${baseUrl}`);
+
+      console.log(`✅ Successfully loaded all face-api models from ${baseUrl}`);
       return { ok: true };
     } catch (err) {
-      console.warn(`Failed to load models from ${baseUrl}:`, err);
+      console.warn(`❌ Failed to load models from ${baseUrl}:`, err);
       // try next
     }
   }
 
   return {
     ok: false,
-    error: "Failed to load face-api models from all configured sources",
+    error:
+      "Failed to load face-api models from all configured sources. Please check your network connection and model files.",
   };
 }

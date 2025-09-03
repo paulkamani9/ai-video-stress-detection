@@ -6,6 +6,7 @@ import { StressLineChart } from "@/components/ui/linechart";
 interface StressHistoryPoint {
   value: number;
   timestamp: number;
+  [key: string]: string | number | undefined;
 }
 
 interface StressChartProps {

@@ -65,7 +65,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: oklch(0.577 0.204 252.87);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -90,6 +90,20 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Project-specific color variables matching DESIGN.md */
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f5f9;
+  --color-text: #0f172a;
+  --color-muted: #475569;
+  --color-primary: #0ea5e9;
+  --color-primary-ink: #082f49;
+  --color-accent: #22d3ee;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-border: #e2e8f0;
 }
 
 .dark {
@@ -124,6 +138,20 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  /* Dark mode project-specific colors */
+  --color-bg: #0b1220;
+  --color-surface: #0f172a;
+  --color-surface-2: #111827;
+  --color-text: #e5e7eb;
+  --color-muted: #94a3b8;
+  --color-primary: #38bdf8;
+  --color-primary-ink: #e0f2fe;
+  --color-accent: #22d3ee;
+  --color-success: #22c55e;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-border: #1f2937;
 }
 
 @layer base {

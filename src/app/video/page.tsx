@@ -6,15 +6,19 @@ import * as faceapi from "face-api.js";
 import { useStressDetection } from "@/hooks/useStressDetection";
 import { StressGauge } from "@/components/StressGauge";
 import { StressChart } from "@/components/StressChart";
+import { ConsentModal } from "@/components/ConsentModal";
 import { useFaceApiModels } from "@/hooks/useFaceApiModels";
 
 export default function VideoPage() {
   const [cameraEnabled, setCameraEnabled] = useState(false);
+  const [showConsentModal, setShowConsentModal] = useState(false);
+  const [consentGiven, setConsentGiven] = useState(false);
   const {
     loading: isModelLoading,
     loaded: modelsLoaded,
     error: modelLoadError,
     reload,
+    retryCount,
   } = useFaceApiModels();
   const [stressHistory, setStressHistory] = useState<
     Array<{ value: number; timestamp: number }>
@@ -28,15 +32,14 @@ export default function VideoPage() {
   // Set up video stream when camera is enabled and cleanup when disabled/unmount
   useEffect(() => {
     let mounted = true;
+
     const startVideo = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user" },
         });
-        if (!mounted) return;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
+        if (!mounted || !videoRef.current) return;
+        videoRef.current.srcObject = stream;
       } catch (error) {
         console.error("Error accessing camera:", error);
       }
@@ -48,14 +51,12 @@ export default function VideoPage() {
 
     return () => {
       mounted = false;
-      // Capture stream at time of cleanup to avoid ref change issues
-      const currVideo = videoRef.current;
-      const stream = currVideo?.srcObject as MediaStream | null;
-      if (stream) {
-        stream.getTracks().forEach((t) => t.stop());
-      }
-      if (currVideo) {
-        currVideo.srcObject = null;
+      // Capture stream and video element at cleanup time to avoid stale refs
+      const video = videoRef.current;
+      if (video?.srcObject) {
+        const stream = video.srcObject as MediaStream;
+        stream.getTracks().forEach((track) => track.stop());
+        video.srcObject = null;
       }
     };
   }, [cameraEnabled]);
@@ -120,7 +121,21 @@ export default function VideoPage() {
   }, [stressResult.smoothedStressIndex]);
 
   const handleEnableCamera = () => {
+    if (!consentGiven) {
+      setShowConsentModal(true);
+    } else {
+      setCameraEnabled(true);
+    }
+  };
+
+  const handleConsentAccept = () => {
+    setConsentGiven(true);
+    setShowConsentModal(false);
     setCameraEnabled(true);
+  };
+
+  const handleConsentDecline = () => {
+    setShowConsentModal(false);
   };
 
   return (
@@ -158,21 +173,37 @@ export default function VideoPage() {
       </div>
 
       {!cameraEnabled ? (
-        <div className="max-w-md mx-auto p-6 bg-[var(--color-surface)] rounded-lg shadow-md text-center">
-          <h1 className="text-2xl font-semibold mb-4">Enable Camera</h1>
-          <p className="text-[var(--color-muted)] mb-6">
-            To proceed, please enable your camera. We respect your privacy and
-            do not store any video data.
-          </p>
-          <button
-            onClick={handleEnableCamera}
-            className="px-4 py-2 bg-[var(--color-primary)] text-[var(--color-primary-ink)] rounded-md hover:bg-[var(--color-primary-ink)] hover:text-[var(--color-primary)] transition-colors"
-          >
-            Enable Camera
-          </button>
-        </div>
+        <>
+          <ConsentModal
+            isOpen={showConsentModal}
+            onAccept={handleConsentAccept}
+            onDecline={handleConsentDecline}
+          />
+          <div className="max-w-md mx-auto p-6 bg-[var(--color-surface)] rounded-lg shadow-md text-center">
+            <h1 className="text-2xl font-semibold mb-4">Enable Camera</h1>
+            <p className="text-[var(--color-muted)] mb-6">
+              To proceed, please enable your camera. We respect your privacy and
+              do not store any video data.
+            </p>
+            <button
+              onClick={handleEnableCamera}
+              className="px-4 py-2 bg-[var(--color-primary)] text-[var(--color-primary-ink)] rounded-md hover:bg-[var(--color-primary-ink)] hover:text-[var(--color-primary)] transition-colors"
+            >
+              Enable Camera
+            </button>
+          </div>
+        </>
       ) : (
         <div className="max-w-6xl mx-auto">
+          {/* Debug info when models are not loaded */}
+          {!modelsLoaded && !isModelLoading && !modelLoadError && (
+            <div className="mb-4 p-4 bg-[var(--color-warning)] bg-opacity-10 border border-[var(--color-warning)] rounded-lg">
+              <p className="text-sm text-[var(--color-text)]">
+                ⚠️ Models not loaded yet. Check browser console for details.
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-col lg:flex-row gap-6">
             {/* Video and detection */}
             <div className="w-full lg:w-2/3 relative">
@@ -186,7 +217,12 @@ export default function VideoPage() {
                           Loading AI models...
                         </p>
                         <p className="text-sm opacity-80">
-                          This may take 5-10 seconds on first visit
+                          {retryCount > 0
+                            ? `Retry attempt ${retryCount + 1}/4`
+                            : "This may take 5-10 seconds on first visit"}
+                        </p>
+                        <p className="text-xs opacity-60 mt-2">
+                          Loading from local models first
                         </p>
                       </div>
                     </>
@@ -198,6 +234,11 @@ export default function VideoPage() {
                       <p className="text-sm opacity-80 mb-4">
                         {modelLoadError}
                       </p>
+                      {retryCount > 0 && (
+                        <p className="text-xs opacity-60 mb-4">
+                          Failed after {retryCount + 1} attempts
+                        </p>
+                      )}
                       <button
                         onClick={reload}
                         className="px-4 py-2 bg-[var(--color-primary)] text-[var(--color-primary-ink)] rounded-md hover:bg-[var(--color-primary-ink)] hover:text-[var(--color-primary)] transition-colors"
